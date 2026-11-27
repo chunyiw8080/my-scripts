@@ -55,7 +55,7 @@ Linux 缺少依赖时可通过发行版包管理器安装 `curl jq`。
 - “最新”按 `last_updated` 降序，包含小数秒；同一时间在已读取的标签中按名称排序；分页边界上的同时间标签由 API 决定顺序。缺失时间的标签排在最后。它不是最高语义版本，也不是原始发行日期。
 - `--prefix` 为区分大小写的字面前缀，支持 `7.`、`1.28` 等；不会把 `.` 当作正则。
 - `--platform linux/arm64` 同时匹配 `linux/arm64/v8`；指定变体时按完整变体匹配。
-- `table` 列为标签、UTC 更新时间、大小 MiB、平台列表。大小取 API 的 `full_size`，不是所有架构的总下载量，也不是指定平台的精确镜像大小。平台列表排除 `unknown/unknown` 等非运行平台记录。
+- `table` 和 `tsv` 列为标签、更新日期（`UPDATE_DATE`，UTC 日期，格式 `YYYY-MM-DD`）、大小 MiB、平台列表。大小取 API 的 `full_size`，不是所有架构的总下载量，也不是指定平台的精确镜像大小。平台列表排除 `unknown/unknown` 等非运行平台记录。
 - `json` 输出标签对象数组，保留 API 元数据，附加归一化的 `platforms` 字段；`names` 每行一个原始标签名；`tsv` 含表头。
 - 无匹配标签也成功退出：JSON 为 `[]`，names 为空，table/tsv 仅表头。
 - stdout 只输出结果，进度和摘要写入 stderr，便于管道使用。

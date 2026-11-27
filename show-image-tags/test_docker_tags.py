@@ -73,7 +73,7 @@ sys.exit(p.get('_exit', 0))
     def test_table(self):
         p = self.run_query(['-n', '1'])
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn('UPDATED_UTC', p.stdout)
+        self.assertIn('UPDATE_DATE', p.stdout)
         self.assertIn('linux/amd64', p.stdout)
 
     def test_tsv(self):

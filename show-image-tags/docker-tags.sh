@@ -168,8 +168,8 @@ case "$format" in
   names) jq -r '.tags[].name' "$scratch/selected.json" ;;
   table|tsv)
     jq -r '
-      ["TAG", "UPDATED_UTC", "SIZE_MiB", "PLATFORMS"],
-      (.tags[] | [.name, (.last_updated // "-"),
+      ["TAG", "UPDATE_DATE", "SIZE_MiB", "PLATFORMS"],
+      (.tags[] | [.name, ((.last_updated // "-") | split("T")[0]),
         (if (.full_size | type) == "number" then ((.full_size / 1048576 * 10 | round) / 10 | tostring) else "-" end),
         (if (.platforms | length) > 0 then (.platforms | join(",")) else "-" end)]) | @tsv
     ' "$scratch/selected.json" > "$scratch/table.tsv"
