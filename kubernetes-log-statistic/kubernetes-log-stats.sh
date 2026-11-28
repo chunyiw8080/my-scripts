@@ -144,7 +144,7 @@ def main():
         print('WARNING: Byte limit enabled. Results may be truncated; rates are lower bounds.')
     print('Mode: sequential reads, 64 KiB log chunks, no log files\n')
     print('Collecting log statistics...', flush=True)
-    rows = []
+    plan = []
     summaries = []
     seen = set()
     failed = total_lines = total_bytes = total_ok = 0
@@ -156,6 +156,20 @@ def main():
             failed += 1
             print('ERROR: {}/{}: {}'.format(ns, name, error), file=sys.stderr)
             continue
+        plan.append((ns, name, pods))
+
+    # Determine name widths from metadata before reading any logs.
+    # Numeric columns reserve enough space for practical log volume counters.
+    pod_width = max([len('POD')] + [len(pod['metadata']['name'])
+                    for _, _, pods in plan for pod in pods])
+    row_format = '{:<7}  {:>12}  {:>16}  {:<' + str(pod_width) + '}  {}'
+
+    def print_row(status, lines, size, pod, container):
+        print(row_format.format(status, lines, size, pod, container), flush=True)
+
+    print()
+    print_row('STATUS', 'LINES', 'BYTES', 'POD', 'CONTAINER')
+    for ns, name, pods in plan:
         target_lines = target_bytes = target_ok = target_failed = matched = 0
         for pod in sorted(pods, key=lambda item: item['metadata']['name']):
             pod_name = pod['metadata']['name']
@@ -172,10 +186,10 @@ def main():
                     target_bytes += size
                     target_ok += 1
                     status = 'LIMITED' if args.limit_bytes else 'OK'
-                    rows.append((status, str(lines), str(size), pod_name, container_name))
+                    print_row(status, lines, size, pod_name, container_name)
                 except ReadError as error:
                     target_failed += 1
-                    rows.append(('ERROR', '-', '-', pod_name, container_name))
+                    print_row('ERROR', '-', '-', pod_name, container_name)
                     print('ERROR: {}/{}/{}: {}'.format(ns, pod_name, container_name, error), file=sys.stderr)
         if not matched:
             print('INFO: No regular containers found for {}/{}.'.format(ns, name))
@@ -185,17 +199,6 @@ def main():
         total_bytes += target_bytes
         total_ok += target_ok
         failed += target_failed
-    # Buffer only small statistics rows, never log content, to size every column.
-    headers = ('STATUS', 'LINES', 'BYTES', 'POD', 'CONTAINER')
-    widths = [max([len(headers[i])] + [len(row[i]) for row in rows]) for i in range(len(headers))]
-
-    def table_row(row):
-        return '  '.join(value.rjust(widths[i]) if i in (1, 2) else value.ljust(widths[i])
-                         for i, value in enumerate(row)).rstrip()
-
-    print('\n' + table_row(headers))
-    for row in rows:
-        print(table_row(row))
     print()
     for summary in summaries:
         print(summary)

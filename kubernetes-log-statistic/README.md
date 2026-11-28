@@ -64,7 +64,7 @@ kubectl config current-context
 
 ## 输出说明
 
-表格列顺序为 `STATUS LINES BYTES POD CONTAINER`，不再重复显示命名空间列；命名空间统一显示在开头的 `Namespace` 提示中。各列按实际内容宽度用空格对齐，`LINES` 和 `BYTES` 右对齐。统计完成后统一显示表格，随后显示各目标和总汇总；等待期间显示 `Collecting log statistics...`。仅缓存统计行，不缓存原始日志。
+表格列顺序为 `STATUS LINES BYTES POD CONTAINER`，不再重复显示命名空间列；命名空间统一显示在开头的 `Namespace` 提示中。表格使用空格对齐：先根据目标 Pod 元数据确定 `POD` 列宽；`STATUS`、`LINES`、`BYTES` 分别预留 7、12、16 个字符，数字右对齐。每完成一个容器的统计就立即输出一行，无需等待其他容器；失败行也立即显示。最后显示各目标和总汇总。准备期间显示 `Collecting log statistics...`。不缓存原始日志或全部统计行。
 
 - `OK`：成功读取。
 - `LIMITED`：成功读取，但配置了字节上限，数据可能不完整；即使未达到上限也会保守地标记。
