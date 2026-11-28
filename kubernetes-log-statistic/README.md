@@ -1,6 +1,6 @@
 # Kubernetes 日志量统计
 
-`kubernetes-log-stats.sh` 用于按命名空间、Deployment、StatefulSet、DaemonSet 或 Pod 统计近期 stdout/stderr 日志量，支持同时指定多个名称。所有运行提示均为英文。
+`kubernetes-log-stats.sh` 用于按命名空间、Deployment、StatefulSet、DaemonSet 或 Pod 统计近期 stdout/stderr 日志量，每次仅允许查询一个命名空间，同一命名空间内支持同时指定多个工作负载或 Pod 名称。所有运行提示均为英文。
 
 脚本仅调用 Kubernetes 查询和日志读取接口，不修改集群资源。日志以固定大小的数据块流式计数，不写入日志文件，也不把全部日志加载到内存。
 
@@ -16,14 +16,14 @@
 | 参数 | 含义 |
 | --- | --- |
 | `-t, --type` | 必填：`namespace`、`deployment`、`statefulset`、`daemonset`、`pod` |
-| `-n, --name` | 必填：一个或多个名称，可空格分隔、逗号分隔或重复使用 `-n` |
+| `-n, --name` | 必填：namespace 类型仅允许一个名称；工作负载或 Pod 支持多个名称，可空格分隔、逗号分隔或重复使用 `-n` |
 | `-N, --namespace` | 工作负载或 Pod 所在命名空间；未填写时使用当前 context 的命名空间，未配置则使用 `default` |
 | `-s, --seconds` | 回溯秒数，默认 `300`，正整数 |
 | `--limit-bytes` | 可选：限制每个容器日志响应的字节数，正整数；启用后结果可能截断 |
 | `--request-timeout` | 单次 Kubernetes 请求超时秒数，默认 `30` |
 | `-h, --help` | 查看英文帮助 |
 
-`-t namespace` 时，`-n` 填写命名空间名称，不使用 `-N`。其他类型下，所有名称都位于 `-N` 指定的同一命名空间；不同类型需要分别执行。多个名称会去重。
+`-t namespace` 时，`-n` 只能填写一个命名空间名称，不使用 `-N`；指定多个不同命名空间会在查询前报错。其他类型下，所有名称都位于 `-N` 指定的同一命名空间；不同类型需要分别执行。多个名称会去重。
 
 旧脚本 `namespace-log-volume.sh` 已重命名，旧位置参数用法不再适用。
 
@@ -36,9 +36,6 @@ kubectl config current-context
 
 # 整个命名空间，过去 300 秒
 ./kubernetes-log-stats.sh -t namespace -n cpaas-system -s 300
-
-# 多个命名空间
-./kubernetes-log-stats.sh -t namespace -n cpaas-system kube-system -s 60
 
 # 多个 Deployment
 ./kubernetes-log-stats.sh -t deployment -n frontend auth-controller2 -N cpaas-system -s 300
@@ -67,7 +64,7 @@ kubectl config current-context
 
 ## 输出说明
 
-输出每个容器的 `NAMESPACE`、`POD`、`CONTAINER`、`LINES`、`BYTES`、`STATUS`，随后显示每个目标的汇总和所有目标的总汇总。
+表格列顺序为 `STATUS LINES BYTES POD CONTAINER`，不再重复显示命名空间列；命名空间统一显示在开头的 `Namespace` 提示中。各列按实际内容宽度用空格对齐，`LINES` 和 `BYTES` 右对齐。统计完成后统一显示表格，随后显示各目标和总汇总；等待期间显示 `Collecting log statistics...`。仅缓存统计行，不缓存原始日志。
 
 - `OK`：成功读取。
 - `LIMITED`：成功读取，但配置了字节上限，数据可能不完整；即使未达到上限也会保守地标记。
@@ -115,6 +112,8 @@ kubectl config current-context
 
 ## 验证情况
 
-已通过 Bash 语法检查及模拟测试，覆盖多名称去重、多个命名空间、控制器 UID 过滤、Deployment 新旧 ReplicaSet、UTF-8 字节数、超长日志行、末尾无换行符、部分读取失败后继续、字节限制标记和非法参数。
+已通过 Bash 语法检查及模拟测试，覆盖多名称去重、控制器 UID 过滤、Deployment 新旧 ReplicaSet、UTF-8 字节数、超长日志行、末尾无换行符、部分读取失败后继续、字节限制标记和非法参数。
 
 已在实际 Kubernetes 环境中以只读方式验证 Namespace、多个 Deployment、StatefulSet、DaemonSet、Pod 五种类型，以及单容器字节限制参数。通过 SSH 标准输入运行脚本，未在远端保存脚本或日志文件，未修改 Kubernetes 资源或远端配置。
+
+已验证单命名空间约束（空格、逗号及重复 `-n` 传入多个命名空间均拒绝），以及新列顺序和不同长度内容的对齐；同一命名空间内的多工作负载查询仍保留。

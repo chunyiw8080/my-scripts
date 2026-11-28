@@ -29,7 +29,7 @@ parser = argparse.ArgumentParser(
 parser.add_argument('-t', '--type', required=True,
                     choices=['namespace', 'deployment', 'statefulset', 'daemonset', 'pod'])
 parser.add_argument('-n', '--name', required=True, nargs='+', action='append',
-                    help='one or more names; commas and repeated -n are also accepted')
+                    help='one namespace, or multiple workload/Pod names; commas and repeated -n are accepted')
 parser.add_argument('-N', '--namespace', help='namespace for non-namespace targets; defaults to current context namespace')
 parser.add_argument('-s', '--seconds', type=positive, default=300, help='lookback seconds (default: 300)')
 parser.add_argument('--limit-bytes', type=positive, help='optional per-container response byte limit; results may be truncated')
@@ -38,6 +38,8 @@ args = parser.parse_args()
 names = list(dict.fromkeys(name for group in args.name for token in group for name in token.split(',') if name))
 if not names or any(name.startswith('-') or '/' in name or any(c.isspace() for c in name) for name in names):
     parser.error('provide valid resource names without resource prefixes')
+if args.type == 'namespace' and len(names) != 1:
+    parser.error('only one namespace may be queried per invocation')
 if args.type == 'namespace' and args.namespace:
     parser.error('-N applies only to deployment, statefulset, daemonset or pod targets')
 if not shutil.which('kubectl'):
@@ -132,17 +134,18 @@ def count_logs(namespace, pod, container):
 
 def main():
     context = query(['config', 'current-context']).decode().strip()
-    namespace = args.namespace
+    namespace = names[0] if args.type == 'namespace' else args.namespace
     if args.type != 'namespace' and not namespace:
         namespace = query(['config', 'view', '--minify', '-o', 'jsonpath={.contexts[0].context.namespace}']).decode().strip() or 'default'
     print('Context: {}\nType: {}\nNames: {}\nLookback: {} seconds per container'.format(
         context, args.type, ', '.join(names), args.seconds), flush=True)
-    if args.type != 'namespace':
-        print('Namespace: {}'.format(namespace))
+    print('Namespace: {}'.format(namespace))
     if args.limit_bytes:
         print('WARNING: Byte limit enabled. Results may be truncated; rates are lower bounds.')
     print('Mode: sequential reads, 64 KiB log chunks, no log files\n')
-    print('NAMESPACE\tPOD\tCONTAINER\tLINES\tBYTES\tSTATUS', flush=True)
+    print('Collecting log statistics...', flush=True)
+    rows = []
+    summaries = []
     seen = set()
     failed = total_lines = total_bytes = total_ok = 0
     for name in names:
@@ -169,19 +172,33 @@ def main():
                     target_bytes += size
                     target_ok += 1
                     status = 'LIMITED' if args.limit_bytes else 'OK'
-                    print('{}\t{}\t{}\t{}\t{}\t{}'.format(ns, pod_name, container_name, lines, size, status), flush=True)
+                    rows.append((status, str(lines), str(size), pod_name, container_name))
                 except ReadError as error:
                     target_failed += 1
-                    print('{}\t{}\t{}\t-\t-\tERROR'.format(ns, pod_name, container_name), flush=True)
+                    rows.append(('ERROR', '-', '-', pod_name, container_name))
                     print('ERROR: {}/{}/{}: {}'.format(ns, pod_name, container_name, error), file=sys.stderr)
         if not matched:
             print('INFO: No regular containers found for {}/{}.'.format(ns, name))
-        print('Target {}/{}: {} lines, {} bytes, {} successful, {} failed'.format(
-            ns, name, target_lines, target_bytes, target_ok, target_failed), flush=True)
+        summaries.append('Target {}/{}: {} lines, {} bytes, {} successful, {} failed'.format(
+            ns, name, target_lines, target_bytes, target_ok, target_failed))
         total_lines += target_lines
         total_bytes += target_bytes
         total_ok += target_ok
         failed += target_failed
+    # Buffer only small statistics rows, never log content, to size every column.
+    headers = ('STATUS', 'LINES', 'BYTES', 'POD', 'CONTAINER')
+    widths = [max([len(headers[i])] + [len(row[i]) for row in rows]) for i in range(len(headers))]
+
+    def table_row(row):
+        return '  '.join(value.rjust(widths[i]) if i in (1, 2) else value.ljust(widths[i])
+                         for i, value in enumerate(row)).rstrip()
+
+    print('\n' + table_row(headers))
+    for row in rows:
+        print(table_row(row))
+    print()
+    for summary in summaries:
+        print(summary)
     print('\nSummary (successful reads only; duplicate containers counted once)')
     print('Successful containers: {}\nFailed reads/targets: {}'.format(total_ok, failed))
     print('Total lines: {}\nTotal bytes: {}\nTotal KiB: {:.2f}'.format(total_lines, total_bytes, total_bytes / 1024))
