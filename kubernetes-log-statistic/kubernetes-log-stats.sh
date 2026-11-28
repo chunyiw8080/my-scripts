@@ -2,7 +2,7 @@
 # Read-only Kubernetes log statistics. Bash 3.2+ and Python 3.6+.
 set -Eeuo pipefail
 command -v python3 >/dev/null 2>&1 || { printf 'ERROR: python3 is required.\n' >&2; exit 1; }
-python3 - "$@" <<'PY'
+python3 -u - "$@" <<'PY'
 import argparse
 import datetime
 import json
@@ -133,6 +133,7 @@ def count_logs(namespace, pod, container):
 
 
 def main():
+    print('Version: 2026.11.28.1 (unbuffered per-container output)', flush=True)
     context = query(['config', 'current-context']).decode().strip()
     namespace = names[0] if args.type == 'namespace' else args.namespace
     if args.type != 'namespace' and not namespace:
