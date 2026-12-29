@@ -1,0 +1,17 @@
+2026-12-28 12:37:45 Full  日志 C:\Users\97332\Documents\Codex\2026-12-22\new-chat\outputs\InstallCheckV2\Full-20261228-123745-0892c142.txt
+2026-12-28 12:37:45 标签 Unknown  上次启动 2026-12-28T11:41:55  固定区 1024 MiB  PID 24992
+2026-12-28 12:37:45 DDR4-A1 CM4X32GC3200C16K2E   32 GiB 2133 MT/s 1200 mV
+2026-12-28 12:37:46 生成 32 MiB 模拟安装包，临时目录 C:\Users\97332\AppData\Local\Temp\Full-20261228-123745-0892c142
+2026-12-28 12:37:48 固定区 1024 MiB 全程保留，大容量区 13568 MiB，按可用内存和提交余量调整。共 20 轮。
+2026-12-28 12:37:48 [1/20] 大容量 13568 MiB  图样 Random  种子 1  写入中
+2026-12-28 12:37:54 [1/20] 保留 90 秒，同时校验固定区并模拟安装
+2026-12-28 12:39:26 [1/20] 正在逐字节校验 大容量 区
+2026-12-28 12:39:27 MISMATCH comparison_bytes=7 comparison_bits=7 mod64_47=7 (first 32 shown)
+RAM-page offset=3768372015 mod64=47 expected=88 actual=8C xor=04 bit=2
+RAM-page offset=3768372783 mod64=47 expected=1C actual=3C xor=20 bit=5
+RAM-page offset=3768373359 mod64=47 expected=DF actual=DB xor=04 bit=2
+RAM-page offset=3768376943 mod64=47 expected=C6 actual=C2 xor=04 bit=2
+RAM-page offset=3768377903 mod64=47 expected=76 actual=72 xor=04 bit=2
+RAM-page offset=3768377967 mod64=47 expected=35 actual=3D xor=08 bit=3
+RAM-page offset=3768383215 mod64=47 expected=9C actual=BC xor=20 bit=5
+2026-12-28 12:39:28 MISMATCH 检测到数据差异，已停止。请保留日志。
